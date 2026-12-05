@@ -4,6 +4,11 @@ A full-stack MERN (MongoDB, Express.js, React, Node.js) Healthcare & Hospital Ma
 
 ---
 
+## Live Demo
+
+- **Frontend (Vercel):** [MediCare Web App](https://medi-care-hwqeodt20-nothing-204c.vercel.app)
+- **Backend API (Render):** [MediCare API](https://medicare-ggt6.onrender.com)
+
 ## Key Features
 
 ### Patient Portal
