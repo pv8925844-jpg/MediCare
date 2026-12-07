@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Appointment from "../models/Appointment.js";
 import Doctor from "../models/Doctor.js";
 import Service from "../models/Service.js";
+import { getMinUpcomingDate } from "../utils/slotUtils.js";
 
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 const FINAL_STATUSES = ["completed", "cancelled"];
@@ -44,6 +45,14 @@ export const createAppointment = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Missing required appointment booking fields",
+      });
+    }
+
+    const minDate = getMinUpcomingDate();
+    if (appointmentDate.trim() < minDate) {
+      return res.status(400).json({
+        success: false,
+        message: `Appointment date must be on or after ${minDate}`,
       });
     }
 
@@ -276,6 +285,14 @@ export const rescheduleAppointment = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "New appointmentDate and appointmentTime are required",
+      });
+    }
+
+    const minDate = getMinUpcomingDate();
+    if (appointmentDate.trim() < minDate) {
+      return res.status(400).json({
+        success: false,
+        message: `Appointment date must be on or after ${minDate}`,
       });
     }
 

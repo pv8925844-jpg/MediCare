@@ -2,10 +2,15 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import Doctor from "../models/Doctor.js";
+import {
+  generateUpcomingSlots,
+  normalizeUpcomingSlots,
+} from "../utils/slotUtils.js";
 
 const sanitizeDoctor = (doctorDoc) => {
   const obj = doctorDoc.toObject ? doctorDoc.toObject() : { ...doctorDoc };
   delete obj.password;
+  obj.slots = normalizeUpcomingSlots(obj.slots);
   return obj;
 };
 
@@ -35,7 +40,10 @@ export const getDoctors = async (req, res) => {
       .select("-password")
       .sort({ createdAt: -1 });
 
-    res.status(200).json({ success: true, data: doctors });
+    res.status(200).json({
+      success: true,
+      data: doctors.map(sanitizeDoctor),
+    });
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -64,7 +72,7 @@ export const getDoctorById = async (req, res) => {
         .json({ success: false, message: "Doctor not found" });
     }
 
-    res.status(200).json({ success: true, data: doctor });
+    res.status(200).json({ success: true, data: sanitizeDoctor(doctor) });
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -132,7 +140,10 @@ export const createDoctor = async (req, res) => {
       availability: availability !== undefined ? Boolean(availability) : true,
       email: normalizedEmail,
       password: hashedPassword,
-      slots: Array.isArray(slots) ? slots : [],
+      slots:
+        Array.isArray(slots) && slots.length > 0
+          ? slots
+          : generateUpcomingSlots(10),
     });
 
     res.status(201).json({

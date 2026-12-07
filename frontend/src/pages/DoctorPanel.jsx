@@ -13,6 +13,7 @@ import toast from "react-hot-toast";
 import api from "../api/axios";
 import SafeImage from "../components/SafeImage";
 import StatusBadge from "../components/StatusBadge";
+import { getMinBookingDate } from "../utils/dateUtils";
 
 const DEMO_DOCTORS = [
   { name: "Dr. Elena Vance", email: "elena.vance@medicare.com" },
@@ -134,10 +135,16 @@ export default function DoctorPanel() {
     }
   };
 
+  const minSlotDate = useMemo(() => getMinBookingDate(), []);
+
   const handleAddSlotDate = async (e) => {
     e.preventDefault();
     if (!newSlotDate || !newSlotTimes.trim()) {
       toast.error("Provide both a date and at least one time slot");
+      return;
+    }
+    if (newSlotDate < minSlotDate) {
+      toast.error(`Please select an upcoming date on or after ${minSlotDate}`);
       return;
     }
 
@@ -536,6 +543,7 @@ export default function DoctorPanel() {
                   <input
                     type="date"
                     required
+                    min={minSlotDate}
                     value={newSlotDate}
                     onChange={(e) => setNewSlotDate(e.target.value)}
                     className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"

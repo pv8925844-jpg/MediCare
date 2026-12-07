@@ -14,18 +14,7 @@ import toast from "react-hot-toast";
 import api from "../api/axios";
 import SafeImage from "../components/SafeImage";
 import StatusBadge from "../components/StatusBadge";
-
-const getUpcomingDefaultSlots = () => {
-  const mkDate = (days) => {
-    const d = new Date();
-    d.setDate(d.getDate() + days);
-    return d.toISOString().split("T")[0];
-  };
-  return [
-    { date: mkDate(1), times: ["09:30 AM", "11:00 AM", "02:30 PM", "04:00 PM"] },
-    { date: mkDate(2), times: ["10:00 AM", "12:00 PM", "03:00 PM"] },
-  ];
-};
+import { generateUpcomingSlots } from "../utils/dateUtils";
 
 export default function AdminPanel() {
   const [activeTab, setActiveTab] = useState("doctors");
@@ -112,7 +101,7 @@ export default function AdminPanel() {
         ...doctorForm,
         experience: Number(doctorForm.experience) || 0,
         fees: Number(doctorForm.fees),
-        slots: getUpcomingDefaultSlots(),
+        slots: generateUpcomingSlots(10),
       });
       toast.success("Doctor added successfully");
       setDoctorForm({
@@ -170,7 +159,7 @@ export default function AdminPanel() {
         price: Number(serviceForm.price),
         image: serviceForm.image,
         instructions,
-        slots: getUpcomingDefaultSlots(),
+        slots: generateUpcomingSlots(10),
       });
       toast.success("Service added successfully");
       setServiceForm({

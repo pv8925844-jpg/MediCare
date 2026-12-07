@@ -15,6 +15,11 @@ import {
 import toast from "react-hot-toast";
 import api from "../api/axios";
 import StatusBadge from "../components/StatusBadge";
+import {
+  formatShortDateLabel,
+  generateUpcomingDates,
+  getMinBookingDate,
+} from "../utils/dateUtils";
 
 const STATUS_TABS = ["all", "pending", "confirmed", "completed", "cancelled"];
 const QUICK_TIMES = [
@@ -103,9 +108,16 @@ export default function Appointments() {
     }
   };
 
+  const minRescheduleDate = useMemo(() => getMinBookingDate(), []);
+  const quickUpcomingDates = useMemo(() => generateUpcomingDates(6), []);
+
   const openRescheduleModal = (appt) => {
     setRescheduleTarget(appt);
-    setNewDate(appt.appointmentDate);
+    setNewDate(
+      appt.appointmentDate && appt.appointmentDate >= minRescheduleDate
+        ? appt.appointmentDate
+        : minRescheduleDate
+    );
     setNewTime(appt.appointmentTime);
   };
 
@@ -113,6 +125,10 @@ export default function Appointments() {
     e.preventDefault();
     if (!rescheduleTarget || !newDate || !newTime) {
       toast.error("Please choose both date and time");
+      return;
+    }
+    if (newDate < minRescheduleDate) {
+      toast.error(`Please select a date on or after ${minRescheduleDate}`);
       return;
     }
 
@@ -450,12 +466,29 @@ export default function Appointments() {
                 <label className="block text-xs font-semibold text-slate-700">
                   New Date
                 </label>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {quickUpcomingDates.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setNewDate(d)}
+                      className={`rounded-xl border px-2 py-1.5 text-xs font-semibold transition ${
+                        newDate === d
+                          ? "border-emerald-600 bg-emerald-600 text-white"
+                          : "border-slate-200 text-slate-700 hover:border-emerald-300"
+                      }`}
+                    >
+                      {formatShortDateLabel(d)}
+                    </button>
+                  ))}
+                </div>
                 <input
                   type="date"
                   required
+                  min={minRescheduleDate}
                   value={newDate}
                   onChange={(e) => setNewDate(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                  className="mt-2.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                 />
               </div>
 

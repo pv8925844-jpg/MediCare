@@ -14,6 +14,10 @@ import api from "../api/axios";
 import SafeImage from "../components/SafeImage";
 import StatusBadge from "../components/StatusBadge";
 import { processRazorpayPayment } from "../utils/razorpay";
+import {
+  formatShortDateLabel,
+  getUpcomingSlots,
+} from "../utils/dateUtils";
 
 export default function ServiceDetail() {
   const { id } = useParams();
@@ -47,8 +51,9 @@ export default function ServiceDetail() {
 
         const svcData = svcRes.data?.data;
         setService(svcData);
-        if (svcData?.slots?.length > 0) {
-          setSelectedDate(svcData.slots[0].date);
+        const upcoming = getUpcomingSlots(svcData?.slots, 10);
+        if (upcoming.length > 0) {
+          setSelectedDate(upcoming[0].date);
         }
 
         const activeBookings = (apptRes.data?.data || []).filter(
@@ -67,11 +72,16 @@ export default function ServiceDetail() {
     fetchService();
   }, [id]);
 
+  const upcomingSlots = useMemo(
+    () => getUpcomingSlots(service?.slots, 10),
+    [service?.slots]
+  );
+
   const availableTimesForDate = useMemo(() => {
-    if (!service?.slots || !selectedDate) return [];
-    const found = service.slots.find((s) => s.date === selectedDate);
+    if (!selectedDate) return [];
+    const found = upcomingSlots.find((s) => s.date === selectedDate);
     return found?.times || [];
-  }, [service, selectedDate]);
+  }, [upcomingSlots, selectedDate]);
 
   const handleBook = async (e) => {
     e.preventDefault();
@@ -251,7 +261,7 @@ export default function ServiceDetail() {
             Choose Appointment Slot
           </h2>
 
-          {!service.slots || service.slots.length === 0 ? (
+          {upcomingSlots.length === 0 ? (
             <div className="mt-5 rounded-2xl bg-slate-50 p-5 text-sm text-slate-500">
               No slots available for this service yet.
             </div>
@@ -262,7 +272,7 @@ export default function ServiceDetail() {
                   Available Dates
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
-                  {service.slots.map((slot) => (
+                  {upcomingSlots.map((slot) => (
                     <button
                       key={slot.date}
                       type="button"
@@ -270,13 +280,22 @@ export default function ServiceDetail() {
                         setSelectedDate(slot.date);
                         setSelectedTime("");
                       }}
-                      className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                      className={`rounded-xl border px-3.5 py-2 text-left text-xs font-semibold transition ${
                         selectedDate === slot.date
                           ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
                           : "border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300"
                       }`}
                     >
-                      {slot.date}
+                      <span className="block">{formatShortDateLabel(slot.date)}</span>
+                      <span
+                        className={`text-[10px] font-normal ${
+                          selectedDate === slot.date
+                            ? "text-emerald-100"
+                            : "text-slate-400"
+                        }`}
+                      >
+                        {slot.date}
+                      </span>
                     </button>
                   ))}
                 </div>

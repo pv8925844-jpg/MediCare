@@ -1,5 +1,15 @@
 import mongoose from "mongoose";
 import Service from "../models/Service.js";
+import {
+  generateUpcomingSlots,
+  normalizeUpcomingSlots,
+} from "../utils/slotUtils.js";
+
+const formatService = (serviceDoc) => {
+  const obj = serviceDoc.toObject ? serviceDoc.toObject() : { ...serviceDoc };
+  obj.slots = normalizeUpcomingSlots(obj.slots);
+  return obj;
+};
 
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 
@@ -23,7 +33,10 @@ export const getServices = async (req, res) => {
     }
 
     const services = await Service.find(filter).sort({ createdAt: -1 });
-    res.status(200).json({ success: true, data: services });
+    res.status(200).json({
+      success: true,
+      data: services.map(formatService),
+    });
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -52,7 +65,7 @@ export const getServiceById = async (req, res) => {
         .json({ success: false, message: "Service not found" });
     }
 
-    res.status(200).json({ success: true, data: service });
+    res.status(200).json({ success: true, data: formatService(service) });
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -93,7 +106,10 @@ export const createService = async (req, res) => {
       image: image?.trim() || "",
       availability: availability !== undefined ? Boolean(availability) : true,
       instructions: Array.isArray(instructions) ? instructions : [],
-      slots: Array.isArray(slots) ? slots : [],
+      slots:
+        Array.isArray(slots) && slots.length > 0
+          ? slots
+          : generateUpcomingSlots(10),
     });
 
     res.status(201).json({
@@ -150,7 +166,7 @@ export const updateService = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Service updated successfully",
-      data: updated,
+      data: formatService(updated),
     });
   } catch (error) {
     res.status(500).json({

@@ -5,27 +5,7 @@ import { connectDB } from "./config/db.js";
 import Doctor from "./models/Doctor.js";
 import Service from "./models/Service.js";
 import Appointment from "./models/Appointment.js";
-
-const getUpcomingDate = (daysAhead) => {
-  const date = new Date();
-  date.setDate(date.getDate() + daysAhead);
-  return date.toISOString().split("T")[0];
-};
-
-const buildDefaultSlots = () => [
-  {
-    date: getUpcomingDate(1),
-    times: ["09:30 AM", "10:30 AM", "11:30 AM", "02:30 PM", "04:00 PM"],
-  },
-  {
-    date: getUpcomingDate(2),
-    times: ["09:00 AM", "11:00 AM", "01:30 PM", "03:30 PM", "05:00 PM"],
-  },
-  {
-    date: getUpcomingDate(3),
-    times: ["10:00 AM", "12:00 PM", "02:00 PM", "04:30 PM"],
-  },
-];
+import { generateUpcomingSlots, getUpcomingDate } from "./utils/slotUtils.js";
 
 const seedDatabase = async () => {
   try {
@@ -58,7 +38,7 @@ const seedDatabase = async () => {
         availability: true,
         email: "elena.vance@medicare.com",
         password: defaultPasswordHash,
-        slots: buildDefaultSlots(),
+        slots: generateUpcomingSlots(10),
       },
       {
         name: "Dr. Marcus Chen",
@@ -77,7 +57,7 @@ const seedDatabase = async () => {
         availability: true,
         email: "marcus.chen@medicare.com",
         password: defaultPasswordHash,
-        slots: buildDefaultSlots(),
+        slots: generateUpcomingSlots(10),
       },
       {
         name: "Dr. Priya Nair",
@@ -96,7 +76,7 @@ const seedDatabase = async () => {
         availability: true,
         email: "priya.nair@medicare.com",
         password: defaultPasswordHash,
-        slots: buildDefaultSlots(),
+        slots: generateUpcomingSlots(10),
       },
       {
         name: "Dr. Julian Brooks",
@@ -115,7 +95,7 @@ const seedDatabase = async () => {
         availability: true,
         email: "julian.brooks@medicare.com",
         password: defaultPasswordHash,
-        slots: buildDefaultSlots(),
+        slots: generateUpcomingSlots(10),
       },
       {
         name: "Dr. Sofia Alvarez",
@@ -134,7 +114,7 @@ const seedDatabase = async () => {
         availability: true,
         email: "sofia.alvarez@medicare.com",
         password: defaultPasswordHash,
-        slots: buildDefaultSlots(),
+        slots: generateUpcomingSlots(10),
       },
       {
         name: "Dr. David Okafor",
@@ -153,7 +133,7 @@ const seedDatabase = async () => {
         availability: false,
         email: "david.okafor@medicare.com",
         password: defaultPasswordHash,
-        slots: buildDefaultSlots(),
+        slots: generateUpcomingSlots(10),
       },
     ];
 
@@ -260,7 +240,7 @@ const seedDatabase = async () => {
           "Bring any recent X-ray, MRI, or surgical discharge summaries.",
           "Stay well hydrated before and after your therapy session.",
         ],
-        slots: buildDefaultSlots(),
+        slots: generateUpcomingSlots(10),
       },
     ];
 
@@ -278,10 +258,10 @@ const seedDatabase = async () => {
         patientPhone: "+1 (555) 234-8910",
         patientAge: 42,
         patientGender: "Male",
-        appointmentDate: getUpcomingDate(1),
+        appointmentDate: getUpcomingDate(0),
         appointmentTime: "10:30 AM",
-        paymentMethod: "online",
-        paymentStatus: "paid",
+        paymentMethod: "Online",
+        paymentStatus: "Paid",
         status: "confirmed",
       },
       {
@@ -295,10 +275,10 @@ const seedDatabase = async () => {
         patientPhone: "+1 (555) 781-3342",
         patientAge: 7,
         patientGender: "Female",
-        appointmentDate: getUpcomingDate(2),
+        appointmentDate: getUpcomingDate(1),
         appointmentTime: "11:00 AM",
-        paymentMethod: "cash",
-        paymentStatus: "pending",
+        paymentMethod: "Cash",
+        paymentStatus: "Pending",
         status: "pending",
       },
       {
@@ -312,10 +292,10 @@ const seedDatabase = async () => {
         patientPhone: "+1 (555) 234-8910",
         patientAge: 42,
         patientGender: "Male",
-        appointmentDate: getUpcomingDate(1),
+        appointmentDate: getUpcomingDate(2),
         appointmentTime: "09:30 AM",
-        paymentMethod: "online",
-        paymentStatus: "paid",
+        paymentMethod: "Online",
+        paymentStatus: "Paid",
         status: "completed",
       },
     ];
