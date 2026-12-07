@@ -13,6 +13,7 @@ import toast from "react-hot-toast";
 import api from "../api/axios";
 import SafeImage from "../components/SafeImage";
 import StatusBadge from "../components/StatusBadge";
+import { processRazorpayPayment } from "../utils/razorpay";
 
 export default function ServiceDetail() {
   const { id } = useParams();
@@ -25,7 +26,8 @@ export default function ServiceDetail() {
 
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [paymentMethod, setPaymentMethod] = useState("Cash");
+  const [paymentStep, setPaymentStep] = useState("");
   const [patientForm, setPatientForm] = useState({
     patientName: "",
     patientEmail: "",
@@ -84,7 +86,31 @@ export default function ServiceDetail() {
 
     setSubmitting(true);
     try {
-      await api.post("/api/appointments", {
+      let paymentDetails = {
+        paymentMethod: "Cash",
+        paymentStatus: "Pending",
+        paymentId: "",
+      };
+
+      if (paymentMethod === "Online") {
+        setPaymentStep("Opening Razorpay checkout...");
+        const { paymentId } = await processRazorpayPayment({
+          amount: service.price,
+          description: `Service: ${service.name}`,
+          patientName: patientForm.patientName,
+          patientEmail: patientForm.patientEmail,
+          patientPhone: patientForm.patientPhone,
+        });
+
+        paymentDetails = {
+          paymentMethod: "Online",
+          paymentStatus: "Paid",
+          paymentId,
+        };
+      }
+
+      setPaymentStep("Saving appointment...");
+      const res = await api.post("/api/appointments", {
         bookingType: "service",
         serviceId: service._id,
         itemName: service.name,
@@ -96,17 +122,26 @@ export default function ServiceDetail() {
           : undefined,
         appointmentDate: selectedDate,
         appointmentTime: selectedTime,
-        paymentMethod,
+        ...paymentDetails,
       });
 
-      toast.success("Service appointment booked successfully!");
-      navigate("/appointments");
+      toast.success(
+        paymentDetails.paymentId
+          ? `Payment verified & service booked! (${paymentDetails.paymentId})`
+          : "Service appointment booked successfully!"
+      );
+      navigate("/appointments", {
+        state: { recentBooking: res.data?.data },
+      });
     } catch (err) {
       toast.error(
-        err.response?.data?.message || "Failed to book service appointment"
+        err.response?.data?.message ||
+          err.message ||
+          "Failed to book service appointment"
       );
     } finally {
       setSubmitting(false);
+      setPaymentStep("");
     }
   };
 
@@ -389,9 +424,9 @@ export default function ServiceDetail() {
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() => setPaymentMethod("cash")}
+                onClick={() => setPaymentMethod("Cash")}
                 className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition ${
-                  paymentMethod === "cash"
+                  paymentMethod === "Cash"
                     ? "border-emerald-600 bg-emerald-50"
                     : "border-slate-200 hover:border-emerald-200"
                 }`}
@@ -399,19 +434,19 @@ export default function ServiceDetail() {
                 <Wallet className="h-5 w-5 text-emerald-600" />
                 <div>
                   <p className="text-sm font-bold text-slate-900">
-                    Cash at Center
+                    Pay at Clinic
                   </p>
                   <p className="text-xs text-slate-500">
-                    Pay at diagnostic desk
+                    Pay cash at diagnostic desk (Pending)
                   </p>
                 </div>
               </button>
 
               <button
                 type="button"
-                onClick={() => setPaymentMethod("online")}
+                onClick={() => setPaymentMethod("Online")}
                 className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition ${
-                  paymentMethod === "online"
+                  paymentMethod === "Online"
                     ? "border-emerald-600 bg-emerald-50"
                     : "border-slate-200 hover:border-emerald-200"
                 }`}
@@ -419,10 +454,10 @@ export default function ServiceDetail() {
                 <CreditCard className="h-5 w-5 text-emerald-600" />
                 <div>
                   <p className="text-sm font-bold text-slate-900">
-                    Online Payment
+                    Pay Online
                   </p>
                   <p className="text-xs text-slate-500">
-                    Instant confirmation &amp; paid receipt
+                    Razorpay instant verification &amp; receipt
                   </p>
                 </div>
               </button>
@@ -444,7 +479,9 @@ export default function ServiceDetail() {
               className="rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting
-                ? "Confirming..."
+                ? paymentStep || "Confirming..."
+                : paymentMethod === "Online"
+                ? `Pay & Book (₹${service.price})`
                 : `Book Service ($${service.price})`}
             </button>
           </div>

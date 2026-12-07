@@ -27,7 +27,9 @@ export const createAppointment = async (req, res) => {
       patientGender,
       appointmentDate,
       appointmentTime,
-      paymentMethod = "cash",
+      paymentMethod = "Cash",
+      paymentStatus: requestedPaymentStatus,
+      paymentId = "",
     } = req.body;
 
     if (
@@ -111,12 +113,17 @@ export const createAppointment = async (req, res) => {
       });
     }
 
-    const normalizedPaymentMethod =
-      paymentMethod === "online" ? "online" : "cash";
-    const paymentStatus =
-      normalizedPaymentMethod === "online" ? "paid" : "pending";
-    const status =
-      normalizedPaymentMethod === "online" ? "confirmed" : "pending";
+    const isOnline = String(paymentMethod || "").trim().toLowerCase() === "online";
+    const resolvedPaymentMethod = isOnline
+      ? "Online"
+      : String(paymentMethod || "").trim() === "Pay at Clinic"
+      ? "Pay at Clinic"
+      : "Cash";
+    const resolvedPaymentStatus =
+      isOnline || String(requestedPaymentStatus || "").trim().toLowerCase() === "paid"
+        ? "Paid"
+        : "Pending";
+    const status = isOnline ? "confirmed" : "pending";
 
     const appointment = await Appointment.create({
       bookingType,
@@ -135,8 +142,9 @@ export const createAppointment = async (req, res) => {
       patientGender: patientGender?.trim() || "Prefer not to say",
       appointmentDate: appointmentDate.trim(),
       appointmentTime: appointmentTime.trim(),
-      paymentMethod: normalizedPaymentMethod,
-      paymentStatus,
+      paymentMethod: resolvedPaymentMethod,
+      paymentStatus: resolvedPaymentStatus,
+      paymentId: paymentId ? String(paymentId).trim() : "",
       status,
     });
 
@@ -231,7 +239,7 @@ export const updateAppointmentStatus = async (req, res) => {
 
     appointment.status = status;
     if (status === "completed") {
-      appointment.paymentStatus = "paid";
+      appointment.paymentStatus = "Paid";
     }
 
     await appointment.save();

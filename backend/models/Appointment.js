@@ -29,13 +29,18 @@ const appointmentSchema = new mongoose.Schema(
     appointmentTime: { type: String, required: true, trim: true },
     paymentMethod: {
       type: String,
-      enum: ["cash", "online"],
-      default: "cash",
+      enum: ["Online", "Cash", "Pay at Clinic", "online", "cash"],
+      default: "Cash",
     },
     paymentStatus: {
       type: String,
-      enum: ["pending", "paid"],
-      default: "pending",
+      enum: ["Paid", "Pending", "paid", "pending"],
+      default: "Pending",
+    },
+    paymentId: {
+      type: String,
+      default: "",
+      trim: true,
     },
     status: {
       type: String,

@@ -85,7 +85,8 @@ export default function AdminPanel() {
       .filter(
         (a) =>
           a.status !== "cancelled" &&
-          (a.paymentStatus === "paid" || a.status === "completed")
+          (String(a.paymentStatus || "").toLowerCase() === "paid" ||
+            a.status === "completed")
       )
       .reduce((sum, a) => sum + (a.fees || 0), 0);
     const completed = appointments.filter(
@@ -646,7 +647,10 @@ export default function AdminPanel() {
                       <StatusBadge status={appt.status} />
                       <StatusBadge
                         status={
-                          appt.paymentStatus === "paid" ? "paid" : "pending"
+                          String(appt.paymentStatus || "").toLowerCase() ===
+                          "paid"
+                            ? "paid"
+                            : "pending"
                         }
                         label={`${appt.paymentMethod} (${appt.paymentStatus})`}
                       />
@@ -654,6 +658,11 @@ export default function AdminPanel() {
                     <p className="mt-1 text-xs text-slate-600">
                       Patient: <strong>{appt.patientName}</strong> (
                       {appt.patientEmail}, {appt.patientPhone})
+                      {appt.paymentId && (
+                        <span className="ml-2 font-mono text-[11px] text-slate-500">
+                          &bull; ID: {appt.paymentId}
+                        </span>
+                      )}
                     </p>
                     <p className="mt-1 text-xs font-semibold text-emerald-700">
                       Slot: {appt.appointmentDate} at {appt.appointmentTime}{" "}

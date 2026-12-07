@@ -16,6 +16,7 @@ import toast from "react-hot-toast";
 import api from "../api/axios";
 import SafeImage from "../components/SafeImage";
 import StatusBadge from "../components/StatusBadge";
+import { processRazorpayPayment } from "../utils/razorpay";
 
 export default function DoctorDetail() {
   const { id } = useParams();
@@ -28,7 +29,8 @@ export default function DoctorDetail() {
 
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [paymentMethod, setPaymentMethod] = useState("Cash");
+  const [paymentStep, setPaymentStep] = useState("");
   const [patientForm, setPatientForm] = useState({
     patientName: "",
     patientEmail: "",
@@ -89,7 +91,31 @@ export default function DoctorDetail() {
 
     setSubmitting(true);
     try {
-      await api.post("/api/appointments", {
+      let paymentDetails = {
+        paymentMethod: "Cash",
+        paymentStatus: "Pending",
+        paymentId: "",
+      };
+
+      if (paymentMethod === "Online") {
+        setPaymentStep("Opening Razorpay checkout...");
+        const { paymentId } = await processRazorpayPayment({
+          amount: doctor.fees,
+          description: `Consultation with ${doctor.name}`,
+          patientName: patientForm.patientName,
+          patientEmail: patientForm.patientEmail,
+          patientPhone: patientForm.patientPhone,
+        });
+
+        paymentDetails = {
+          paymentMethod: "Online",
+          paymentStatus: "Paid",
+          paymentId,
+        };
+      }
+
+      setPaymentStep("Saving appointment...");
+      const res = await api.post("/api/appointments", {
         bookingType: "doctor",
         doctorId: doctor._id,
         itemName: doctor.name,
@@ -101,15 +127,26 @@ export default function DoctorDetail() {
           : undefined,
         appointmentDate: selectedDate,
         appointmentTime: selectedTime,
-        paymentMethod,
+        ...paymentDetails,
       });
 
-      toast.success("Appointment booked successfully!");
-      navigate("/appointments");
+      toast.success(
+        paymentDetails.paymentId
+          ? `Payment verified & appointment booked! (${paymentDetails.paymentId})`
+          : "Appointment booked successfully!"
+      );
+      navigate("/appointments", {
+        state: { recentBooking: res.data?.data },
+      });
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to book appointment");
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          "Failed to book appointment"
+      );
     } finally {
       setSubmitting(false);
+      setPaymentStep("");
     }
   };
 
@@ -422,9 +459,9 @@ export default function DoctorDetail() {
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() => setPaymentMethod("cash")}
+                onClick={() => setPaymentMethod("Cash")}
                 className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition ${
-                  paymentMethod === "cash"
+                  paymentMethod === "Cash"
                     ? "border-emerald-600 bg-emerald-50"
                     : "border-slate-200 hover:border-emerald-200"
                 }`}
@@ -432,19 +469,19 @@ export default function DoctorDetail() {
                 <Wallet className="h-5 w-5 text-emerald-600" />
                 <div>
                   <p className="text-sm font-bold text-slate-900">
-                    Cash at Clinic
+                    Pay at Clinic
                   </p>
                   <p className="text-xs text-slate-500">
-                    Pay upon arrival (Pending confirmation)
+                    Pay cash upon arrival (Pending)
                   </p>
                 </div>
               </button>
 
               <button
                 type="button"
-                onClick={() => setPaymentMethod("online")}
+                onClick={() => setPaymentMethod("Online")}
                 className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition ${
-                  paymentMethod === "online"
+                  paymentMethod === "Online"
                     ? "border-emerald-600 bg-emerald-50"
                     : "border-slate-200 hover:border-emerald-200"
                 }`}
@@ -452,10 +489,10 @@ export default function DoctorDetail() {
                 <CreditCard className="h-5 w-5 text-emerald-600" />
                 <div>
                   <p className="text-sm font-bold text-slate-900">
-                    Online Payment
+                    Pay Online
                   </p>
                   <p className="text-xs text-slate-500">
-                    Instant confirmation &amp; paid receipt
+                    Razorpay instant verification &amp; receipt
                   </p>
                 </div>
               </button>
@@ -477,7 +514,9 @@ export default function DoctorDetail() {
               className="rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting
-                ? "Confirming..."
+                ? paymentStep || "Confirming..."
+                : paymentMethod === "Online"
+                ? `Pay & Book (₹${doctor.fees})`
                 : `Confirm Booking ($${doctor.fees})`}
             </button>
           </div>

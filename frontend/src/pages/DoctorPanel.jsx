@@ -230,7 +230,8 @@ export default function DoctorPanel() {
       .filter(
         (a) =>
           a.status !== "cancelled" &&
-          (a.paymentStatus === "paid" || a.status === "completed")
+          (String(a.paymentStatus || "").toLowerCase() === "paid" ||
+            a.status === "completed")
       )
       .reduce((sum, a) => sum + (a.fees || 0), 0);
     return { total, completed, cancelled, earnings };
@@ -434,7 +435,10 @@ export default function DoctorPanel() {
                       <StatusBadge status={appt.status} />
                       <StatusBadge
                         status={
-                          appt.paymentStatus === "paid" ? "paid" : "pending"
+                          String(appt.paymentStatus || "").toLowerCase() ===
+                          "paid"
+                            ? "paid"
+                            : "pending"
                         }
                         label={`${appt.paymentMethod} - ${appt.paymentStatus}`}
                       />
@@ -442,6 +446,7 @@ export default function DoctorPanel() {
                     <p className="mt-1 text-xs text-slate-500">
                       {appt.patientEmail} &bull; {appt.patientPhone}
                       {appt.patientAge ? ` • Age ${appt.patientAge}` : ""}
+                      {appt.paymentId ? ` • Payment ID: ${appt.paymentId}` : ""}
                     </p>
                     <p className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-emerald-700">
                       <Calendar className="h-3.5 w-3.5" />

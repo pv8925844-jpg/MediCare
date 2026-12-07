@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import {
   Calendar,
   CalendarClock,
+  CheckCircle2,
   Clock,
   FlaskConical,
   Mail,
@@ -25,6 +27,10 @@ const QUICK_TIMES = [
 ];
 
 export default function Appointments() {
+  const location = useLocation();
+  const [recentBooking, setRecentBooking] = useState(
+    location.state?.recentBooking || null
+  );
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [emailInput, setEmailInput] = useState("");
@@ -200,18 +206,29 @@ export default function Appointments() {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-          <div className="flex items-center gap-2">
-            <span className="text-base font-extrabold text-slate-900">
-              ${appt.fees}
-            </span>
-            <StatusBadge
-              status={appt.paymentStatus === "paid" ? "paid" : "pending"}
-              label={
-                appt.paymentStatus === "paid"
-                  ? "Paid Online"
-                  : `${appt.paymentMethod} (${appt.paymentStatus})`
-              }
-            />
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-base font-extrabold text-slate-900">
+                ${appt.fees}
+              </span>
+              <StatusBadge
+                status={
+                  String(appt.paymentStatus || "").toLowerCase() === "paid"
+                    ? "paid"
+                    : "pending"
+                }
+                label={
+                  String(appt.paymentStatus || "").toLowerCase() === "paid"
+                    ? "Paid"
+                    : `Pending (${appt.paymentMethod})`
+                }
+              />
+            </div>
+            {appt.paymentId && (
+              <p className="mt-1 font-mono text-[11px] text-slate-500">
+                Payment ID: {appt.paymentId}
+              </p>
+            )}
           </div>
 
           {!isFinal && (
@@ -243,6 +260,44 @@ export default function Appointments() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      {recentBooking && (
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900 shadow-sm">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+            <div>
+              <h2 className="text-sm font-bold">
+                Appointment Confirmed: {recentBooking.itemName}
+              </h2>
+              <p className="mt-1 text-xs text-emerald-800">
+                Scheduled for {recentBooking.appointmentDate} at{" "}
+                {recentBooking.appointmentTime} &bull; Payment:{" "}
+                <strong className="capitalize">
+                  {recentBooking.paymentStatus}
+                </strong>{" "}
+                ({recentBooking.paymentMethod})
+                {recentBooking.paymentId && (
+                  <>
+                    {" "}
+                    &bull; Payment ID:{" "}
+                    <span className="font-mono font-semibold">
+                      {recentBooking.paymentId}
+                    </span>
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRecentBooking(null)}
+            className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-100"
+            aria-label="Dismiss confirmation"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-col justify-between gap-6 rounded-3xl bg-white p-6 shadow-sm border border-slate-200/80 md:flex-row md:items-center sm:p-8">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
